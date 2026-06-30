@@ -68,6 +68,21 @@ def normalize_fuel(desc_carburante: str) -> str:
     return FUEL_CATEGORY_MAP.get(key, key)
 
 
+def normalize_fuel_list(fuel: Optional[str]) -> Optional[set[str]]:
+    """Parse a --fuel option value into a set of normalized categories.
+
+    Accepts a single value ("benzina") or a comma-separated list
+    ("benzina,gasolio") and normalizes each one independently. Returns
+    None if fuel is None/empty, meaning "no filter."
+    """
+    if not fuel:
+        return None
+    parts = [p.strip() for p in fuel.split(",") if p.strip()]
+    if not parts:
+        return None
+    return {normalize_fuel(p) for p in parts}
+
+
 @dataclass
 class Station:
     id_impianto: str
@@ -328,11 +343,16 @@ def stations_in_comune(stations: list[Station], comune: str) -> list[Station]:
 def best_prices_for_stations(
     station_ids: set[str],
     prices: list[PriceRow],
-    fuel_category: Optional[str] = None,
+    fuel_categories: Optional[set[str]] = None,
     self_service_only: bool = False,
     max_age_days: Optional[float] = 30.0,
 ) -> list[PriceRow]:
-    """Filter price rows by station set, fuel, and self-service flag.
+    """Filter price rows by station set, fuel categories (any-of), and
+    self-service flag.
+
+    fuel_categories, if given, is a set of normalized categories (e.g.
+    {"benzina", "gasolio"}) — a row matches if its category is in the set.
+    Pass None for no fuel filter at all.
 
     By default, rows older than max_age_days are excluded — MIMIT's feed
     occasionally contains prices that haven't been updated by the station
@@ -344,7 +364,7 @@ def best_prices_for_stations(
     for p in prices:
         if p.id_impianto not in station_ids:
             continue
-        if fuel_category and p.fuel_category != fuel_category:
+        if fuel_categories and p.fuel_category not in fuel_categories:
             continue
         if self_service_only and not p.is_self:
             continue

@@ -93,13 +93,13 @@ def near(
 
     distance_by_id = {s.id_impianto: d for s, d in nearby}
     station_ids = set(distance_by_id.keys())
-    fuel_cat = core.normalize_fuel(fuel) if fuel else None
+    fuel_cats = core.normalize_fuel_list(fuel)
     age_filter = None if max_age_days is not None and max_age_days <= 0 else max_age_days
 
     matched = core.best_prices_for_stations(
         station_ids,
         prices,
-        fuel_category=fuel_cat,
+        fuel_categories=fuel_cats,
         self_service_only=self_service,
         max_age_days=age_filter,
     )
@@ -169,12 +169,12 @@ def comune(
         return
 
     station_ids = {s.id_impianto for s in local}
-    fuel_cat = core.normalize_fuel(fuel) if fuel else None
+    fuel_cats = core.normalize_fuel_list(fuel)
     age_filter = None if max_age_days is not None and max_age_days <= 0 else max_age_days
     matched = core.best_prices_for_stations(
         station_ids,
         prices,
-        fuel_category=fuel_cat,
+        fuel_categories=fuel_cats,
         self_service_only=self_service,
         max_age_days=age_filter,
     )
